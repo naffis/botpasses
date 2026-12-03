@@ -34,13 +34,12 @@ Litmus test per line: "would removing this cause an agent to make a mistake?" If
 ## Workflow
 
 - Smallest safe change; follow existing patterns; verify with `npm test && npm run typecheck` before claiming done.
-- Integration trunk: `dev`. Parallel agents share one local trunk checkout. No per-agent branches, worktrees, or stashes; when asked to commit, land all eligible dirty files (`committing-on-shared-trunk`).
-- Branch/PR etiquette: PRs only when explicitly asked · target `dev` · conventional commits.
+- Integration trunk: `dev`. Fleet sessions work one ticket per branch and worktree under `/Volumes/Extreme/botpasses-worktrees/`, PR to `dev`, conventional commits; see `.claude/fleet.md`. Never edit or commit in the main checkout for ticket work.
 
 ## Do not
 
 - Commit secrets, master keys, or PII; read them from env / `$VAULT_HOME/master.key`.
 - Commit operator identifiers (Neon project slugs, Linear workspace URLs, `/Users/…` paths). Those live in gitignored `.env.ops` (see `.env.ops.example`).
 - Return a secret **value** from any MCP/API/CLI list/grant/audit path.
-- `git stash`, create a feature branch, or selectively stage "only my files".
+- `git stash`.
 - Bind local servers to port 8787 (Cursor MCP OAuth loopback). Product HTTP listens on **8788**.
