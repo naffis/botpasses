@@ -18,7 +18,7 @@ import { CANARY, TEST_SESSION_SECRET, cleanup, hostedBootEnv, tempHome, testOidc
 
 const HMAC = Buffer.from("aa".repeat(32), "hex");
 
-async function setup() {
+async function setup(opts: { now?: () => Date } = {}) {
   const home = tempHome();
   const store = openHostedSqlite(join(home, "hosted.sqlite"));
   const emails: { to: string; subject: string; html: string }[] = [];
@@ -30,6 +30,7 @@ async function setup() {
     },
     publicUrl: "http://127.0.0.1:8788",
     approvalHmac: HMAC,
+    now: opts.now,
   });
   const { orgId } = await kernel.createOrg("acme", "user_owner");
   await kernel.addMember(orgId, "user_op", "operator");
@@ -1185,7 +1186,8 @@ test("JSON body over 128KiB is 413", async () => {
 });
 
 test("REST request_grant is rate limited at 30 per org hour", async () => {
-  const ctx = await setup();
+  // The limiter counts per fixed UTC hour; a wall clock can cross the hour mid-loop (BOTP-15).
+  const ctx = await setup({ now: () => new Date("2026-03-01T10:30:00.000Z") });
   try {
     let last = 0;
     for (let i = 0; i < 31; i += 1) {

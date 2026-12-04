@@ -8,7 +8,7 @@ import { isHttpError } from "../src/hosted/errors.ts";
 import { openHostedSqlite } from "../src/store/sqlite-hosted.ts";
 import { CANARY, cleanup, tempHome } from "./helpers.ts";
 
-async function setup() {
+async function setup(opts: { now?: () => Date } = {}) {
   const home = tempHome();
   const store = openHostedSqlite(join(home, "hosted.sqlite"));
   const kernel = new HostedKernel({
@@ -16,6 +16,7 @@ async function setup() {
     kek: parseMasterKey(generateMasterKey()),
     publicUrl: STAGING_ORIGIN,
     deployPlane: "staging",
+    now: opts.now,
   });
   const { orgId } = await kernel.createOrg("acme", "user_owner");
   const { client } = await kernel.createModelClient({
@@ -263,9 +264,10 @@ test("name-only pending need uses empty host (unique pending host '')", async ()
 });
 
 test("ensureNeedItem is 429 after the org limiter is exhausted (R-16)", async () => {
-  const ctx = await setup();
+  // Fill the same fixed UTC hour the kernel checks; a wall clock can cross it (BOTP-15).
+  const ctx = await setup({ now: () => new Date("2026-03-01T10:30:00.000Z") });
   try {
-    const t = Date.now();
+    const t = ctx.kernel.now().getTime();
     for (let i = 0; i < 30; i++) {
       assert.equal(await ctx.kernel.limiter.allow(ctx.orgId, t), true);
     }

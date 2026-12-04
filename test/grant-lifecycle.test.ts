@@ -232,7 +232,8 @@ test("revoke revokes every open grant for the pair and later http_request is den
 });
 
 test("http_request on an ungranted item is limited to 30 grant requests per org hour (S6)", async () => {
-  const ctx = await setup();
+  // The limiter counts per fixed UTC hour; a wall clock can cross the hour mid-loop (BOTP-15).
+  const ctx = await setup({ now: () => new Date("2026-03-01T10:30:00.000Z") });
   try {
     const grantIds = new Set<string>();
     let limited: Record<string, unknown> | undefined;
