@@ -71,6 +71,7 @@ Do not set `VAULT_KEK_REQUIRE_KMS=1` until wrap is confirmed on that plane. Raw 
 | `VAULT_KEK_WRAPPED` | Base64 ciphertext from `vault kek-wrap` on a laptop. |
 | `VAULT_KMS_KEY_ID` | Staging or prod CMK ARN. |
 | `AWS_ROLE_ARN` | Fly OIDC role. No static AWS access keys. |
+| `AWS_REGION` | The CMK's region. Required; Fly does not set it. |
 | `VAULT_KEK_REQUIRE_KMS` | Set `1` only after health is 200 with wrapped unwrap. |
 
 Full procedure: [kek-rotation.md](kek-rotation.md).
@@ -104,7 +105,8 @@ DNS and staging health were completed 2026-08-31. Production is DNS-only until a
 | GitHub `FLY_API_TOKEN` deploys `botpasses-staging` | **done** (push to `dev` is green). |
 | Cloudflare orange-cloud A/AAAA to Fly IPs, `_fly-ownership` TXT, ACME CNAMEs, `www` 301, cache bypass, Always HTTPS, Full (strict) | **done** 2026-08-31. Let's Encrypt HTTP-01 cannot complete through Fly `force_https`; Origin CA was imported on both apps so Full (strict) works. |
 | First green staging `/health` through Cloudflare | **done**. `curl -fsS https://staging.botpasses.com/health` → `{"ok":true,"product":"botpasses"}`. |
-| `https://botpasses.com/health` | **not yet**. Apex DNS points at `botpasses-prod` IPs. No prod Machine until promote. Expect Cloudflare 521/timeout. |
+| `https://botpasses.com/health` | **done**. Production is promoted and serves 200. |
+| KMS-wrapped KEK on both planes (`VAULT_KEK_REQUIRE_KMS=1`, raw `VAULT_KEK` unset) | **done** 2026-12-03. See [kek-rotation.md](kek-rotation.md#status). |
 | First-party auth secrets + delete `clerk.*` CNAMEs | **done** 2026-09-01. `VAULT_SESSION_SECRET` and `VAULT_OIDC_PRIVATE_JWK` set on staging. Clerk secrets were already absent. Delete leftover `clerk.*` CNAMEs in Cloudflare when you next edit DNS. |
 | Resend domains `botpasses.com` and `staging.botpasses.com` verified; sending keys on Fly | **done** 2026-09-01. Staging `RESEND_API_KEY` + `VAULT_EMAIL_FROM` deployed. Prod email secrets staged (no Machines until promote). |
 | `gh repo rename botpasses` then update git remote | **done** 2026-08-30. Repo is `naffis/botpasses`. Do not create a new `naffis/agent-vault`. |
