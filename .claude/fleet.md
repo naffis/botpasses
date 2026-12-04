@@ -8,7 +8,7 @@ this repo. Keep it short and true.
 - **Linear:** workspace Improbable Ventures, team `BOTP` (no project filter), via the repo's `linear-server` MCP
 - **Branches:** work branches from `dev` (the GitHub default); production is `main`; promote by a PR `dev` → `main` (merge commit), then the `deploy-prod` workflow with the staging-green SHA
 - **Merging:** the coordinator merges PRs into `dev` with `gh pr merge --squash`; promotion PRs into `main` with `--merge`. PR branches may be rebased and pushed with `--force-with-lease` by their owner or the coordinator: yes
-- **Verify before READY:** `npm run lint && npm test && npm run typecheck` (fresh worktree: `npm ci && npm run site:build` first) + `npm run test:pg` for store/migration changes, `npm run test:smoke` for console or site UI; regenerate the console bundle (`scripts/build-client.ts`) when `src/hosted/client/` changes
+- **Verify before READY:** `npm run lint && npm test && npm run typecheck` (fresh worktree: `npm ci && npm --prefix site ci && npm run site:build` first) + `npm run test:pg` for store/migration changes, `npm run test:smoke` for console or site UI; regenerate the console bundle (`scripts/build-client.ts`) when `src/hosted/client/` changes
 - **Required checks:** none enforced by branch protection; treat `ci` jobs `secrets-scan`, `lint`, `test`, `image`, `audit`, `smoke` as required · if GitHub Actions is down: the verify line above on the exact head
 - **Staging:** deploys automatically (`deploy-staging`) after `ci` passes on `dev` → https://staging.botpasses.com
 - **Production:** `deploy-prod` workflow_dispatch with `staging_sha` (must be green on staging) · owner approval: per exact SHA (GitHub `production` environment has required reviewers)
