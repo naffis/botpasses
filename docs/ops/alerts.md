@@ -37,6 +37,6 @@ Sentry receives every `captureException` as an envelope with `release=botpasses@
 
 1. GitHub, Settings (personal), Notifications, Actions: enable "Send notifications for failed workflows only" for email and, if used, the mobile app. This covers scheduled runs of the repository owner.
 2. For a team channel, add a final step to the `backup-verify` job with `if: failure()` that POSTs to a Slack or PagerDuty webhook stored as an Actions secret.
-3. A run that never starts is silent. The `default-branch` job in `ci.yml` fails every push to `dev` while the default branch is not `dev` ([default-branch.md](default-branch.md)), which is the only way a missing nightly run becomes visible.
+3. A run that never starts produces no failure. Since 2026-12-04 the owner's `fleet botpasses` check looks for the nightly run every day and notifies the owner when it is missing. The `default-branch` job in `ci.yml` also fails every push to `dev` while the default branch is not `dev` ([default-branch.md](default-branch.md)).
 
 Check the last successful object monthly: `botpasses-<stamp>.dump.enc` in the R2 bucket with a stamp from the previous night.
