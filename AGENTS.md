@@ -16,7 +16,7 @@ Litmus test per line: "would removing this cause an agent to make a mistake?" If
 
 ## Commands
 
-- Install: `npm ci`, then `npm run site:build` once (tests read `site/dist`)
+- Install: `npm ci && npm --prefix site ci`, then `npm run site:build` once (tests read `site/dist`)
 - Dev / CLI: `npx vault <command>` (set `VAULT_HOME` and `VAULT_MASTER_KEY`). Laptop hosted kernel: `npm run hosted:dev`
 - Test: `npm test` (prefer a focused file: `node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-reporter=spec test/<file>.test.ts`)
 - Typecheck: `npm run typecheck` · Lint: `npm run lint` · Postgres tests: `npm run test:pg` (needs `DATABASE_URL`)
