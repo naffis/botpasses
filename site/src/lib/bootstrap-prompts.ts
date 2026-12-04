@@ -63,7 +63,7 @@ If anything fails (need_item, host_mismatch, mfa_required, 429, redirect_uri), u
 
 Facts:
 - Repo: https://github.com/naffis/botpasses (MIT). npm package not published yet; run CLI from a clone.
-- Need Node.js 22.14+.
+- Need Node.js 22.14+ for the CLI. npm run hosted:dev needs Node.js 22.23.4+ and a built site (npm --prefix site ci && npm run site:build).
 - Local home: set VAULT_HOME to an absolute path (e.g. $PWD/.botpasses or $HOME/.botpasses).
 - Local MCP exposes the same six tools as hosted: list_items, find_items, request_grant, list_grants, setup, http_request. Values inject only into approved calls or vault run child env.
 - The hosted kernel on a laptop is npm run hosted:dev (console, OTP, sqlite-hosted at http://127.0.0.1:8788). That is not this VAULT_HOME vault. Its connect URI is http://127.0.0.1:8788/connect/callback, not :8888.
