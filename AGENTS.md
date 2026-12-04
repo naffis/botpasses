@@ -6,7 +6,7 @@ Litmus test per line: "would removing this cause an agent to make a mistake?" If
 
 ## Stack
 
-- TypeScript (Node.js 22.14+, ESM, `--experimental-strip-types`. No compile step for run)
+- TypeScript (Node.js 22.14+ for the CLI and `npm run hosted:dev`; 22.23.4+ to build the site, run tests, or run `npm run hosted`. ESM, `--experimental-strip-types`. No compile step for run)
 - SQLite vault at `$VAULT_HOME` (default `$HOME/.botpasses`) · AES-256-GCM envelope encryption
 - MCP (stdio + HTTP) + CLI (`npx vault` / `npm run vault -- <command>`) + loopback operator console
 - Hosted origins: `https://botpasses.com`, `https://staging.botpasses.com`. Never a platform default hostname.

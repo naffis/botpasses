@@ -34,9 +34,11 @@ See the deploy section of [README.md](README.md#hosted-deploy-fly--neon--cloudfl
 
 1. A Postgres database (Neon in production) reachable as `DATABASE_URL`, plus `DATABASE_URL_DIRECT` for migrations.
 2. Secrets listed in `.env.example` under "Hosted", including `VAULT_SESSION_SECRET`, `VAULT_OIDC_PRIVATE_JWK`, and either `VAULT_KEK` or the KMS-wrapped pair.
-3. Build the site once (`npm run site:build`), then `VAULT_MODE=hosted npm run hosted`.
+3. Use Node.js 22.23.4 or newer. Build the site once (`npm run site:build`), then `VAULT_MODE=hosted npm run hosted`.
 
 ## Development
+
+Requirements: Node.js 22.23.4 or newer (the site build needs it, and `npm test` needs the built site).
 
 ```bash
 npm ci

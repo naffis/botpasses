@@ -97,7 +97,7 @@ Full table: [docs/security/threat-model.md](docs/security/threat-model.md). Deci
 
 ## Requirements
 
-- Node.js 22.14+
+- Node.js 22.14+ for the local CLI and the laptop hosted kernel (`npm run hosted:dev`, no site build needed). Node.js 22.23.4+ to build the site, run `npm test`, or run the hosted kernel on staging or production (`npm run hosted`), all of which need `site/dist`
 - Local: `VAULT_MASTER_KEY`: 32 bytes as **64 hex characters** (preferred) or standard base64
 - Hosted: Neon `DATABASE_URL` plus `VAULT_KEK_WRAPPED` (after cutover) or raw `VAULT_KEK` (pre-cutover fallback)
 
