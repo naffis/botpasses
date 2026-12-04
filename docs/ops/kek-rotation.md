@@ -54,8 +54,9 @@ If `VAULT_KEK` is still listed, finish the first-cutover steps above before depl
 A plane uses KMS whenever `VAULT_KEK_WRAPPED` and `VAULT_KMS_KEY_ID` are both set, even with a raw `VAULT_KEK` present, so rollback has to remove the wrapped blob. `<raw>` is the plaintext of the current wrapped KEK.
 
 ```bash
-fly secrets set --stage VAULT_KEK=<raw> -a botpasses-staging|botpasses-prod
-fly secrets unset VAULT_KEK_REQUIRE_KMS VAULT_KEK_WRAPPED -a botpasses-staging|botpasses-prod
+app=botpasses-staging   # or botpasses-prod
+fly secrets set --stage VAULT_KEK=<raw> -a "$app"
+fly secrets unset VAULT_KEK_REQUIRE_KMS VAULT_KEK_WRAPPED -a "$app"
 ```
 
 The second command deploys both changes together. Confirm `/health` is 200. Item rows are unchanged.
