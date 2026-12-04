@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { generateMasterKey } from "../src/crypto.ts";
@@ -78,4 +78,18 @@ test("the envelope is versioned AES-GCM: tampering with any byte, header include
     assert.throws(() => decryptDump(tampered, key), `byte ${offset}`);
   }
   assert.throws(() => decryptDump(blob.subarray(0, blob.length - 1), key), "truncated");
+});
+
+test("BOTP-17: the nightly run restores the dump and keeps its own schedule enabled", () => {
+  const yml = readFileSync(join(process.cwd(), ".github/workflows/backup-prod.yml"), "utf8");
+  assert.match(yml, /pg_restore" [^\n]*\\\n[^\n]*--exit-on-error verify\.dump/);
+  assert.match(yml, /actions\/workflows\/backup-prod\.yml\/enable/);
+});
+
+test("BOTP-17: no workflow runs on a GitHub-hosted runner", () => {
+  const dir = join(process.cwd(), ".github/workflows");
+  for (const name of readdirSync(dir)) {
+    const runners = readFileSync(join(dir, name), "utf8").match(/runs-on:.*/g) ?? [];
+    for (const line of runners) assert.match(line, /^runs-on: ubicloud-standard-/, name);
+  }
 });
