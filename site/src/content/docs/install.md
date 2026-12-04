@@ -16,7 +16,7 @@ Set up a local Botpasses vault on this machine and wire it into my MCP client. S
 
 Facts:
 - Repo: https://github.com/naffis/botpasses (MIT). npm package not published yet; run CLI from a clone.
-- Need Node.js 22.14+ for the CLI. npm run hosted:dev needs Node.js 22.23.4+ and a built site (npm --prefix site ci && npm run site:build).
+- Need Node.js 22.14+.
 - Local home: set VAULT_HOME to an absolute path (e.g. $PWD/.botpasses or $HOME/.botpasses).
 - Local MCP exposes the same six tools as hosted: list_items, find_items, request_grant, list_grants, setup, http_request. Values inject only into approved calls or vault run child env.
 - The hosted kernel on a laptop is npm run hosted:dev (console, OTP, sqlite-hosted at http://127.0.0.1:8788). That is not this VAULT_HOME vault. Its connect URI is http://127.0.0.1:8788/connect/callback, not :8888.
@@ -38,10 +38,9 @@ Nothing to install. [Create an account](/sign-up) on botpasses.com, then follow 
 
 The hosted service is free to use. `staging.botpasses.com` is the pre-release plane. Accounts and data are separate between the two.
 
-To run the same hosted kernel on this laptop (loopback, sqlite, OTP printed in the terminal), use Node.js 22.23.4 or newer and build the site first:
+To run the same hosted kernel on this laptop (loopback, sqlite, OTP printed in the terminal):
 
 ```bash
-npm --prefix site ci && npm run site:build
 npm run hosted:dev
 ```
 

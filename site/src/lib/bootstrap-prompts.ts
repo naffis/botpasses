@@ -63,7 +63,7 @@ If anything fails (need_item, host_mismatch, mfa_required, 429, redirect_uri), u
 
 Facts:
 - Repo: https://github.com/naffis/botpasses (MIT). npm package not published yet; run CLI from a clone.
-- Need Node.js 22.14+ for the CLI. npm run hosted:dev needs Node.js 22.23.4+ and a built site (npm --prefix site ci && npm run site:build).
+- Need Node.js 22.14+.
 - Local home: set VAULT_HOME to an absolute path (e.g. $PWD/.botpasses or $HOME/.botpasses).
 - Local MCP exposes the same six tools as hosted: list_items, find_items, request_grant, list_grants, setup, http_request. Values inject only into approved calls or vault run child env.
 - The hosted kernel on a laptop is npm run hosted:dev (console, OTP, sqlite-hosted at http://127.0.0.1:8788). That is not this VAULT_HOME vault. Its connect URI is http://127.0.0.1:8788/connect/callback, not :8888.
@@ -87,7 +87,7 @@ If I already have a hosted account and only need stdio to hosted: use VAULT_PUBL
     text: `Help me deploy a self-hosted Botpasses plane from https://github.com/naffis/botpasses. Goal: a private grant-vault my agents hit at our origin (not necessarily botpasses.com). Follow docs/self-hosting and docs/ops in the repo. Do not invent secret values; ask me to set them in the secret store.
 
 Reference shape (adapt to our cloud if we are not on Fly):
-- One Node process: VAULT_MODE=hosted vault serve (one Machine per plane; in-memory enroll/rate-limit state).
+- One Node process: VAULT_MODE=hosted vault serve (one Machine per plane; in-memory enroll/rate-limit state). Node.js 22.23.4+, since it serves the built site (npm run site:build).
 - Postgres 16 (any vendor): separate database per plane; pooled DATABASE_URL + direct DATABASE_URL_DIRECT.
 - Edge DNS/WAF (Cloudflare or ours) with SSL full strict.
 - AWS KMS (or approved KMS) wrapping VAULT_KEK_WRAPPED; VAULT_KMS_APP_ID or FLY_APP_NAME; Fly OIDC or equivalent for AWS_ROLE_ARN.
