@@ -17,7 +17,7 @@ jobs:
     # Scheduled workflows (nightly backup) and Dependabot read from the default branch.
     # If that is not `dev`, no backup runs and Dependabot is inert. Fail loudly on the trunks.
     if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 2
     steps:
       - name: Default branch must be dev
@@ -32,7 +32,7 @@ jobs:
           echo "default branch is dev"
 
   secrets-scan:
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 10
     permissions:
       contents: read
@@ -47,7 +47,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
@@ -60,7 +60,7 @@ jobs:
       - run: npm run typecheck
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 25
     services:
       postgres:
@@ -99,7 +99,7 @@ jobs:
   image:
     # The production image must build from exactly what the Dockerfile copies. The site
     # build reads a few repository-root files, and only this job proves the stage has them.
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
@@ -121,7 +121,7 @@ jobs:
     # Runtime dependency advisories for the app and the site. Its own job so a slow
     # registry advisory endpoint cannot eat the test job's budget; scripts/audit.sh
     # bounds each attempt and retries.
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
@@ -143,7 +143,7 @@ jobs:
     # Browser walk through the console (sign up, enroll, store, approve, revoke, sign out).
     # Playwright is not a project dependency; it is installed globally here, the same way
     # the dev container ships it, so the lockfile carries no browser tooling.
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1

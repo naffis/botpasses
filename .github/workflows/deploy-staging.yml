@@ -26,7 +26,7 @@ jobs:
     # FLY_API_TOKEN is an environment secret of `staging` (deployment branch rule: dev only),
     # not a repository secret, so no other workflow or branch can read it.
     environment: staging
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1

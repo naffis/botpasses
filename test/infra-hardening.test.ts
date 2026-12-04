@@ -555,8 +555,8 @@ test("N6, N10: deploy and backup secrets are environment-scoped, flyctl names it
     return section.split(/\n(?=[ ]{2}[a-z-]+:\n)/).map((j) => j.trim()).filter(Boolean);
   };
   const backupJobs = jobsOf(backup);
-  assert.equal(backupJobs.length, 2, "dump and backup-verify");
-  for (const job of backupJobs) assert.match(job, /environment: backup/);
+  assert.equal(backupJobs.length, 3, "dump, backup-verify and keepalive");
+  for (const job of backupJobs.slice(0, 2)) assert.match(job, /environment: backup/);
   const secretRef = /secrets\.(FLY_API_TOKEN|BACKUP_KEY|DATABASE_URL_DIRECT|R2_\w+)/;
   for (const [name, yaml] of [["staging", staging], ["prod", prod], ["backup", backup]] as const) {
     const jobs = jobsOf(yaml);

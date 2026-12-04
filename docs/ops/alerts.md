@@ -33,7 +33,7 @@ Sentry receives every `captureException` as an envelope with `release=botpasses@
 
 ## Backup failure
 
-`backup-prod.yml` fails closed: missing R2 secrets, a failed `pg_dump`, a failed upload, or a `backup-verify` job that cannot download and decrypt the object all fail the run. Failures notify only if someone is listening:
+`backup-prod.yml` fails closed: missing R2 secrets, a failed `pg_dump`, a failed upload, or a `backup-verify` job that cannot download, decrypt and restore the object all fail the run. Failures notify only if someone is listening:
 
 1. GitHub, Settings (personal), Notifications, Actions: enable "Send notifications for failed workflows only" for email and, if used, the mobile app. This covers scheduled runs of the repository owner.
 2. For a team channel, add a final step to the `backup-verify` job with `if: failure()` that POSTs to a Slack or PagerDuty webhook stored as an Actions secret.

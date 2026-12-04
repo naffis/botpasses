@@ -23,7 +23,7 @@ jobs:
     # FLY_API_TOKEN is an environment secret of `production`, readable only by jobs that
     # passed that review; it is not a repository secret.
     environment: production
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 25
     services:
       postgres:

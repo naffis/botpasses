@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: the nightly offsite backup, off since 2026-11-15 when GitHub disabled the schedule for repository inactivity. Each run now restores the dump into an empty Postgres and re-enables its own schedule. All workflows run on Ubicloud runners (BOTP-17).
+
 - Fixed: Postgres bootstrap checks the legacy OAuth index in its active schema, so a same-named index in another schema cannot make startup fail.
 
 - Tests: Postgres identity, OIDC, and store-parity fixtures now use isolated schemas. Parallel runs no longer replace or delete another test’s identity key during enrollment or KEK rotation.
