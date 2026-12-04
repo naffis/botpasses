@@ -12,7 +12,13 @@ plane=staging|production
 app=botpasses-staging|botpasses-prod   # FLY_APP_NAME
 ```
 
-IAM: trust `oidc.fly.io/<org-slug>`, audience `sts.amazonaws.com`, `sub` `org:botpasses-staging:*` / `org:botpasses-prod:*`. Allow `kms:Decrypt` only when `kms:EncryptionContext:purpose` is `vault-kek` and `kms:EncryptionContext:app` is that Fly app.
+IAM: trust `oidc.fly.io/<org-slug>`, audience `sts.amazonaws.com`, `sub` `<org-slug>:botpasses-staging:*` / `<org-slug>:botpasses-prod:*`. Allow `kms:Decrypt` only when `kms:EncryptionContext:purpose` is `vault-kek` and `kms:EncryptionContext:app` is that Fly app.
+
+`<org-slug>` is the last path segment of the `iss` URL in the Machine's token, not the slug `fly orgs list` prints (a personal org lists as `personal` but issues tokens as its real slug). Read it on the Machine: `fly ssh console -C 'sh -c "cut -d. -f2 $AWS_WEB_IDENTITY_TOKEN_FILE"'` and base64-decode the claims. It is kept in `.env.ops` as `FLY_ORG_SLUG`. A wrong issuer fails with `InvalidIdentityTokenException`.
+
+## Status
+
+Both planes cut over 2026-12-03: one CMK per plane (aliases `alias/botpasses-staging-kek`, `alias/botpasses-prod-kek`), roles `botpasses-staging-kms` and `botpasses-prod-kms`, `VAULT_KEK_REQUIRE_KMS=1`, raw `VAULT_KEK` unset. The wrapped blobs and ARNs are also in the main checkout's gitignored `.env.local`; an AWS admin can decrypt them with the encryption context below if the raw key is ever needed (rollback, restore).
 
 ## First cutover (staging)
 
@@ -22,13 +28,14 @@ IAM: trust `oidc.fly.io/<org-slug>`, audience `sts.amazonaws.com`, `sub` `org:bo
 
 ```bash
 export VAULT_KMS_KEY_ID=arn:aws:kms:...
+export AWS_REGION=<cmk region>
 export VAULT_DEPLOY_PLANE=staging
 export FLY_APP_NAME=botpasses-staging
 printf '%s' "$VAULT_KEK" | npx vault kek-wrap
 ```
 
-4. `fly secrets set VAULT_KEK_WRAPPED=<base64> VAULT_KMS_KEY_ID=<arn> AWS_ROLE_ARN=<arn> -a botpasses-staging`
-5. Restart. Confirm `GET https://staging.botpasses.com/health` is 200.
+4. `fly secrets set AWS_ROLE_ARN=<arn> AWS_REGION=<cmk region> -a botpasses-staging`. Fly then provides `AWS_WEB_IDENTITY_TOKEN_FILE`; the KMS client needs `AWS_REGION` (Fly sets only `FLY_REGION`). The plane still boots raw. Prove the Machine can unwrap before switching: run a one-off KMS `Decrypt` of the wrapped blob over `fly ssh console` and compare it to the raw key.
+5. `fly secrets set VAULT_KEK_WRAPPED=<base64> VAULT_KMS_KEY_ID=<arn> -a botpasses-staging`. Restart. Confirm `GET https://staging.botpasses.com/health` is 200.
 6. `fly secrets set VAULT_KEK_REQUIRE_KMS=1 -a botpasses-staging`
 7. `fly secrets unset VAULT_KEK -a botpasses-staging`
 
@@ -44,7 +51,15 @@ If `VAULT_KEK` is still listed, finish the first-cutover steps above before depl
 
 ## Rollback
 
-`fly secrets unset VAULT_KEK_REQUIRE_KMS` and `fly secrets set VAULT_KEK=<old raw>`. Item rows are unchanged.
+A plane uses KMS whenever `VAULT_KEK_WRAPPED` and `VAULT_KMS_KEY_ID` are both set, even with a raw `VAULT_KEK` present, so rollback has to remove the wrapped blob. `<raw>` is the plaintext of the current wrapped KEK.
+
+```bash
+app=botpasses-staging   # or botpasses-prod
+fly secrets set --stage VAULT_KEK=<raw> -a "$app"
+fly secrets unset VAULT_KEK_REQUIRE_KMS VAULT_KEK_WRAPPED -a "$app"
+```
+
+The second command deploys both changes together. Confirm `/health` is 200. Item rows are unchanged.
 
 ## Rotate the platform KEK
 
