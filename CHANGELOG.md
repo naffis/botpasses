@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Docs: setup steps in INSTALL.md, AGENTS.md and the Install page now install the site's own dependencies (`npm --prefix site ci`) before `npm run site:build`, and run `npm ci` before `npm run hosted:dev`. Following them on a fresh clone no longer fails with `astro: command not found` (BOTP-21).
+- Docs: INSTALL.md, README, AGENTS.md, the self-hosting page and the self-host prompt now say which Node version each task needs. The local CLI and `npm run hosted:dev` run on Node 22.14+. Building the site, `npm test`, and `npm run hosted` on staging or production need 22.23.4+ (BOTP-19).
+- Security: site build dependencies updated to clear high-severity npm advisories (astro 7.4.14, vite 8.4.1, undici 8.14.1 and others). Astro 7.4 needs Node 22.23.4 or later, so the Docker image moves to `node:22.23` and `site/package.json` requires `>=22.23.4`. The CI `audit` job is green again and staging can deploy (BOTP-18).
+- Security: staging and production now unwrap the platform KEK through AWS KMS (one key per plane, Fly Machine OIDC, no static AWS keys) and refuse a raw `VAULT_KEK`. A database dump plus the Fly secrets is no longer enough to decrypt stored values. The KEK runbook now names the Fly token issuer slug and the required `AWS_REGION`.
+- Fixed: the nightly offsite backup, off since 2026-11-15 when GitHub disabled the schedule for repository inactivity. Each run now restores the dump into an empty Postgres and re-enables its own schedule. All workflows run on Ubicloud runners (BOTP-17).
+
 - Fixed: Postgres bootstrap checks the legacy OAuth index in its active schema, so a same-named index in another schema cannot make startup fail.
 
 - Tests: Postgres identity, OIDC, and store-parity fixtures now use isolated schemas. Parallel runs no longer replace or delete another test’s identity key during enrollment or KEK rotation.

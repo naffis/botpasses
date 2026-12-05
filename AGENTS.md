@@ -6,7 +6,7 @@ Litmus test per line: "would removing this cause an agent to make a mistake?" If
 
 ## Stack
 
-- TypeScript (Node.js 22.14+, ESM, `--experimental-strip-types`. No compile step for run)
+- TypeScript (Node.js 22.14+ for the CLI and `npm run hosted:dev`; 22.23.4+ to build the site, run tests, or run `npm run hosted`. ESM, `--experimental-strip-types`. No compile step for run)
 - SQLite vault at `$VAULT_HOME` (default `$HOME/.botpasses`) · AES-256-GCM envelope encryption
 - MCP (stdio + HTTP) + CLI (`npx vault` / `npm run vault -- <command>`) + loopback operator console
 - Hosted origins: `https://botpasses.com`, `https://staging.botpasses.com`. Never a platform default hostname.
@@ -16,7 +16,7 @@ Litmus test per line: "would removing this cause an agent to make a mistake?" If
 
 ## Commands
 
-- Install: `npm ci`, then `npm run site:build` once (tests read `site/dist`)
+- Install: `npm ci && npm --prefix site ci`, then `npm run site:build` once (tests read `site/dist`)
 - Dev / CLI: `npx vault <command>` (set `VAULT_HOME` and `VAULT_MASTER_KEY`). Laptop hosted kernel: `npm run hosted:dev`
 - Test: `npm test` (prefer a focused file: `node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-reporter=spec test/<file>.test.ts`)
 - Typecheck: `npm run typecheck` · Lint: `npm run lint` · Postgres tests: `npm run test:pg` (needs `DATABASE_URL`)
@@ -34,13 +34,12 @@ Litmus test per line: "would removing this cause an agent to make a mistake?" If
 ## Workflow
 
 - Smallest safe change; follow existing patterns; verify with `npm test && npm run typecheck` before claiming done.
-- Integration trunk: `dev`. Parallel agents share one local trunk checkout. No per-agent branches, worktrees, or stashes; when asked to commit, land all eligible dirty files (`committing-on-shared-trunk`).
-- Branch/PR etiquette: PRs only when explicitly asked · target `dev` · conventional commits.
+- Integration trunk: `dev`. Fleet sessions work one ticket per branch and worktree under `/Volumes/Extreme/botpasses-worktrees/`, PR to `dev`, conventional commits; see `.claude/fleet.md`. Never edit or commit in the main checkout for ticket work.
 
 ## Do not
 
 - Commit secrets, master keys, or PII; read them from env / `$VAULT_HOME/master.key`.
 - Commit operator identifiers (Neon project slugs, Linear workspace URLs, `/Users/…` paths). Those live in gitignored `.env.ops` (see `.env.ops.example`).
 - Return a secret **value** from any MCP/API/CLI list/grant/audit path.
-- `git stash`, create a feature branch, or selectively stage "only my files".
+- `git stash`.
 - Bind local servers to port 8787 (Cursor MCP OAuth loopback). Product HTTP listens on **8788**.

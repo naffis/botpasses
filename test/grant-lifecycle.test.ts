@@ -232,7 +232,8 @@ test("revoke revokes every open grant for the pair and later http_request is den
 });
 
 test("http_request on an ungranted item is limited to 30 grant requests per org hour (S6)", async () => {
-  const ctx = await setup();
+  // The limiter counts per fixed UTC hour; a wall clock can cross the hour mid-loop (BOTP-15).
+  const ctx = await setup({ now: () => new Date("2026-03-01T10:30:00.000Z") });
   try {
     const grantIds = new Set<string>();
     let limited: Record<string, unknown> | undefined;
@@ -517,7 +518,8 @@ test("revokeSession needs a 12+ char id and owner role for another member's sess
 });
 
 test("deleteOrg also removes access_events, rate_hits, and the members' oidc payloads (S15)", async () => {
-  const ctx = await setup();
+  // One fixed clock for the hit and the hour start; a wall clock can cross the hour between them (BOTP-20).
+  const ctx = await setup({ now: () => new Date("2026-03-01T10:59:59.999Z") });
   try {
     await mcp(ctx, "request_grant", { item_name: "STRIPE_KEY" });
     await ctx.kernel.recordAccessEvent({
@@ -541,7 +543,7 @@ test("deleteOrg also removes access_events, rate_hits, and the members' oidc pay
       payload: JSON.stringify({ accountId: "user_elsewhere", uid: "u2" }),
       expiresAt: null,
     });
-    const start = new Date();
+    const start = ctx.kernel.now();
     start.setUTCMinutes(0, 0, 0);
     assert.ok((await ctx.store.countRateHits(ctx.orgId, "grant", start.toISOString())) > 0);
     await ctx.kernel.deleteOrg(ctx.orgId, "user_owner", "owner", "acme");

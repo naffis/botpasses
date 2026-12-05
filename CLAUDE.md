@@ -6,10 +6,12 @@ Loaded at the start of every Claude Code session. Kept short on purpose; project
 
 Read-only git is always allowed (`status`, `diff`, `log`, `show`, `branch --list`).
 Do not stage, commit, branch, push, stash, discard WIP, or open/merge PRs unless the user
-explicitly asks in their message. A request to make a change is not permission to commit it.
-Leave edits as unstaged changes. Never `git stash`.
+explicitly asks or a Linear ticket or fleet process assigns the work (see `.claude/fleet.md`).
+Outside that, a request to make a change is not permission to commit it. Never `git stash`.
 
 ## Project conventions
+
+@.claude/fleet.md
 
 See @AGENTS.md for stack, commands, architecture, and conventions. Product plan and audit:
 `docs/plans/2026-09-04-app-audit-and-improvement-plan.md`.

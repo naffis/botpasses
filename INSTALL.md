@@ -34,16 +34,19 @@ See the deploy section of [README.md](README.md#hosted-deploy-fly--neon--cloudfl
 
 1. A Postgres database (Neon in production) reachable as `DATABASE_URL`, plus `DATABASE_URL_DIRECT` for migrations.
 2. Secrets listed in `.env.example` under "Hosted", including `VAULT_SESSION_SECRET`, `VAULT_OIDC_PRIVATE_JWK`, and either `VAULT_KEK` or the KMS-wrapped pair.
-3. Build the site once (`npm run site:build`), then `VAULT_MODE=hosted npm run hosted`.
+3. Use Node.js 22.23.4 or newer. Install and build the site once (`npm ci && npm --prefix site ci && npm run site:build`), then `VAULT_MODE=hosted npm run hosted`.
 
 ## Development
 
+Requirements: Node.js 22.23.4 or newer (the site build needs it, and `npm test` needs the built site).
+
 ```bash
 npm ci
+npm --prefix site ci
 npm run site:build
 npm test
 npm run typecheck
 npm run lint
 ```
 
-`npm test` reads the built site under `site/dist`, so build the site first on a fresh clone. Postgres-only tests run when `DATABASE_URL` points at a Postgres 16 database; CI provides one.
+The site is its own npm package, so it needs its own `npm --prefix site ci`. `npm test` reads the built site under `site/dist`, so build the site first on a fresh clone. Postgres-only tests run when `DATABASE_URL` points at a Postgres 16 database; CI provides one.

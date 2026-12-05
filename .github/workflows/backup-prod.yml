@@ -20,12 +20,14 @@ env:
   PG_MAJOR: "16"
   AWS4FETCH_VERSION: "1.0.20"
 
+# Runners are Ubicloud (owner rule: no GitHub-hosted runners). 2 vCPU: the jobs take under a
+# minute and are mostly apt and network.
 jobs:
   dump:
     # DATABASE_URL_DIRECT, BACKUP_KEY, and the R2_* values are environment secrets of `backup`
     # (deployment branch rule: dev only). Jobs outside this environment cannot read them.
     environment: backup
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 30
     outputs:
       object_key: ${{ steps.upload.outputs.object_key }}
@@ -80,17 +82,44 @@ jobs:
           echo "uploaded $KEY ($(stat -c %s vault.dump.enc) bytes)"
 
   backup-verify:
-    # Download the object just written and decrypt it with the real key. A wrong key, a
-    # truncated upload, or a bad envelope header fails the job (and the nightly run).
+    # Download the object just written, decrypt it with the real key, and restore it into an
+    # empty Postgres. A wrong key, a truncated upload, a bad envelope header, or a dump that
+    # pg_restore cannot apply fails the job (and the nightly run).
     needs: dump
     environment: backup
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 15
+    services:
+      # Throwaway restore target. Keep the major in step with PG_MAJOR.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: restore
+          POSTGRES_PASSWORD: restore
+          POSTGRES_DB: restore
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22"
+      - name: Install pg_restore ${{ env.PG_MAJOR }} from PGDG
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y "postgresql-client-${PG_MAJOR}"
+          "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_restore" --version
       - name: Download and decrypt
         env:
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
@@ -124,5 +153,41 @@ jobs:
             echo "::error::decrypted object is not a pg_dump custom archive"
             exit 1
           fi
-          echo "verified $OBJECT_KEY: $(stat -c %s verify.dump) bytes of pg_dump"
-          rm -f verify.dump verify.dump.enc
+          echo "decrypted $OBJECT_KEY: $(stat -c %s verify.dump) bytes of pg_dump"
+          rm -f verify.dump.enc
+      - name: Restore into an empty Postgres
+        env:
+          PGPASSWORD: restore
+        run: |
+          set -euo pipefail
+          trap 'rm -f verify.dump restore.log' EXIT
+          conn=(-h localhost -U restore -d restore)
+          # This repository is public and pg_restore errors can quote row data, so only the
+          # name of the failing archive entry is printed.
+          if ! "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_restore" "${conn[@]}" \
+              --no-owner --no-acl --exit-on-error verify.dump >restore.log 2>&1; then
+            grep -o 'from TOC entry.*' restore.log || true
+            echo "::error::pg_restore could not apply the dump"
+            exit 1
+          fi
+          psql="/usr/lib/postgresql/${PG_MAJOR}/bin/psql"
+          tables=$("$psql" "${conn[@]}" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
+          migrations=$("$psql" "${conn[@]}" -Atc "SELECT count(*) FROM schema_migrations")
+          if [ "$tables" -lt 2 ] || [ "$migrations" -lt 1 ]; then
+            echo "::error::restored database looks empty: $tables tables, $migrations migrations"
+            exit 1
+          fi
+          echo "restored: $tables tables, $migrations migrations"
+
+  keepalive:
+    # GitHub disables scheduled workflows in a public repository after 60 days without activity,
+    # which stopped backups on 2026-11-15. Re-enabling an enabled workflow resets that clock.
+    runs-on: ubicloud-standard-2-ubuntu-2404
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the nightly schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/backup-prod.yml/enable"

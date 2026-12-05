@@ -19,7 +19,7 @@ Paste the [self-host prompt](/docs/prompts#self-host) into an ops agent for help
 Help me deploy a self-hosted Botpasses plane from https://github.com/naffis/botpasses. Goal: a private grant-vault my agents hit at our origin (not necessarily botpasses.com). Follow docs/self-hosting and docs/ops in the repo. Do not invent secret values; ask me to set them in the secret store.
 
 Reference shape (adapt to our cloud if we are not on Fly):
-- One Node process: VAULT_MODE=hosted vault serve (one Machine per plane; in-memory enroll/rate-limit state).
+- One Node process: VAULT_MODE=hosted vault serve (one Machine per plane; in-memory enroll/rate-limit state). Node.js 22.23.4+, since it serves the built site (npm run site:build).
 - Postgres 16 (any vendor): separate database per plane; pooled DATABASE_URL + direct DATABASE_URL_DIRECT.
 - Edge DNS/WAF (Cloudflare or ours) with SSL full strict.
 - AWS KMS (or approved KMS) wrapping VAULT_KEK_WRAPPED; VAULT_KMS_APP_ID or FLY_APP_NAME; Fly OIDC or equivalent for AWS_ROLE_ARN.
@@ -65,7 +65,7 @@ npm --prefix site ci && npm --prefix site run build   # the marketing site must 
 VAULT_MODE=hosted VAULT_BIND_HOST=0.0.0.0 PORT=8788 npx vault serve
 ```
 
-Hosted mode reads its listen address from `VAULT_BIND_HOST` and `PORT` (or `VAULT_PORT`); the `--host` and `--port` flags belong to the local `vault serve` only. The process exits with code 78 when configuration is wrong: `npm run hosted` without `VAULT_MODE=hosted`, a short session secret, a missing RS256 private JWK, a `VAULT_OIDC_PREVIOUS_JWK` that is not a private RS256 JWK, `RESEND_API_KEY` without `VAULT_EMAIL_FROM`, `VAULT_HOME` set in hosted mode, or a missing `site/dist/index.html`. The Dockerfile in the repository builds the site and installs the CLI in one image.
+Hosted mode reads its listen address from `VAULT_BIND_HOST` and `PORT` (or `VAULT_PORT`); the `--host` and `--port` flags belong to the local `vault serve` only. The process exits with code 78 when configuration is wrong: `npm run hosted` without `VAULT_MODE=hosted`, a short session secret, a missing RS256 private JWK, a `VAULT_OIDC_PREVIOUS_JWK` that is not a private RS256 JWK, `RESEND_API_KEY` without `VAULT_EMAIL_FROM`, `VAULT_HOME` set in hosted mode, or a missing `site/dist/index.html`. Building the site needs Node.js 22.23.4 or newer. The Dockerfile in the repository builds the site and installs the CLI in one image.
 
 ## Required secrets
 

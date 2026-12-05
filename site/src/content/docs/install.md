@@ -41,6 +41,9 @@ The hosted service is free to use. `staging.botpasses.com` is the pre-release pl
 To run the same hosted kernel on this laptop (loopback, sqlite, OTP printed in the terminal):
 
 ```bash
+git clone https://github.com/naffis/botpasses.git
+cd botpasses
+npm ci
 npm run hosted:dev
 ```
 

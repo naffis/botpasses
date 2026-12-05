@@ -31,7 +31,7 @@ Tests use raw `VAULT_KEK` when `VAULT_AUTH_MODE=test`. Customer BYOK / per-org C
 
 - New runtime dependency `@aws-sdk/client-kms`.
 - After cutover, a Neon dump without KMS cannot decrypt.
-- Rollback: unset `VAULT_KEK_REQUIRE_KMS`, restore raw `VAULT_KEK`.
+- Rollback: restore raw `VAULT_KEK` and unset both `VAULT_KEK_REQUIRE_KMS` and `VAULT_KEK_WRAPPED` ([runbook](../ops/kek-rotation.md#rollback)).
 - Boot on the wrapped path depends on KMS + OIDC.
 
 ## Alternatives considered

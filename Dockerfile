@@ -1,6 +1,6 @@
 # Node 22 LTS. Keep the minor pinned to the one CI and local dev run (node --version).
 # Dependabot (docker ecosystem) proposes the bump; do not float to node:22.
-FROM node:22.22-bookworm-slim AS site
+FROM node:22.23-bookworm-slim AS site
 # The site build reads three files from the repository root (the brand tokens the
 # layouts import, the changelog page's source, and the threat model the security page
 # renders), so the stage mirrors the repo layout under /repo. CI builds this image on
@@ -14,7 +14,7 @@ COPY docs/security/threat-model.md /repo/docs/security/threat-model.md
 COPY site/ ./
 RUN npm run build
 
-FROM node:22.22-bookworm-slim
+FROM node:22.23-bookworm-slim
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
