@@ -15,7 +15,7 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import * as OTPAuth from "otpauth";
 import { bootConsoleServer, type ConsoleServer } from "./helpers/console-boot.ts";
-import { launchChromium, playwrightUnavailableReason, type PwPage } from "./helpers/playwright.ts";
+import { launchChromium, playwrightUnavailableReason, type PwPage, waitForTrue } from "./helpers/playwright.ts";
 
 const skipReason = playwrightUnavailableReason();
 /** 20 s is the budget; raise SMOKE_TIMEOUT_MS locally to see where a slow run stalls. */
@@ -56,7 +56,7 @@ type Authenticator = ReturnType<typeof OTPAuth.URI.parse>;
 
 /** On /enroll-totp: read the otpauth URL the page shows, submit a current code, return the authenticator. */
 async function confirmEnrollment(page: PwPage): Promise<Authenticator> {
-  await page.waitForFunction("() => (document.getElementById('otpauth')?.textContent || '').startsWith('otpauth://')");
+  await waitForTrue(page, "(document.getElementById('otpauth')?.textContent || '').startsWith('otpauth://')");
   const otpauth = (await page.locator("#otpauth").textContent()) ?? "";
   const totp = OTPAuth.URI.parse(otpauth.trim());
   await page.fill("input[name=code]", totp.generate());
@@ -135,14 +135,15 @@ test("console smoke: sign up, store, connect, approve, revoke, sign out at 1280 
     await page.waitForSelector("#item-drawer[open]");
     assert.match(page.url(), /#credentials\/item\//);
     const itemUrl = page.url();
+    // Closing the drawer refreshes the list (the rows are re-rendered). Count loads before the
+    // click, so a refresh that lands before the count is still seen.
+    const itemLoadsBeforeClose = await loads(page, "/api/items");
     await page.click("[data-testid=drawer-close]");
     await page.waitForSelector("#item-drawer:not([open])", { state: "attached" });
 
     // Enter on a focused row opens the drawer, and the same keypress must not close it again.
-    // Closing the drawer refreshes the list (the rows are re-rendered), so let that settle first.
-    const itemLoadsBeforeEnter = await loads(page, "/api/items");
-    // waitForFunction takes the arrow form (a bare expression is eval'd in the page, which the CSP refuses).
-    await page.waitForFunction(`() => performance.getEntriesByType('resource').filter((e) => new URL(e.name).pathname === '/api/items').length > ${itemLoadsBeforeEnter}`);
+    // Let the refresh from closing the drawer settle first.
+    await waitForTrue(page, `performance.getEntriesByType('resource').filter((e) => new URL(e.name).pathname === '/api/items').length > ${itemLoadsBeforeClose}`);
     await page.waitForTimeout(200);
     await page.locator("tr[data-item]").first().press("Enter");
     assert.equal(await page.evaluate<string>("document.activeElement?.tagName || ''"), "BUTTON", "focus moved into the drawer");
@@ -173,7 +174,7 @@ test("console smoke: sign up, store, connect, approve, revoke, sign out at 1280 
     // An id no credential has says so and returns to the list
     await page.goto(`${server.base}/console#credentials/item/itm_missing`);
     await page.waitForSelector("#flash.is-err");
-    await page.waitForFunction("() => location.hash === '#credentials'");
+    await waitForTrue(page, "location.hash === '#credentials'");
     assert.equal(await page.locator("#item-drawer[open]").count(), 0);
 
     // Navigating by hash loads the panel once (hashchange only; popstate used to fire a second load)
@@ -311,7 +312,14 @@ test("console smoke: OAuth consent in Chromium lands on the redirect URI with a 
     const page = await ctx.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
     const email = `consent-${Date.now()}@example.com`;
+    // A slow /totp/start (as on a loaded CI runner) must not let the test read the otpauth URL
+    // before the page has written it (BOTP-26).
+    await page.route("**/api/auth/totp/start", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.continue();
+    });
     const { totp, backupCode } = await signUpInBrowser(page, server, email);
+    await page.unroute("**/api/auth/totp/start");
 
     // The MCP client registers itself (DCR) and sends the browser to /authorize.
     const registered = await fetch(`${server.base}/oauth/register`, {
@@ -425,7 +433,7 @@ async function expectConnectDialogForAgent(page: PwPage, clientId: string): Prom
   assert.equal(await page.locator("#connect-client-id").inputValue(), clientId, "the Client ID comes from the item's username");
   assert.equal(await page.locator("#connect-agent-row:not([hidden])").count(), 1, "the agent row is shown");
   assert.equal(await page.evaluate<boolean>("document.getElementById('connect-allow-agent').checked"), true, "allow the agent is checked by default");
-  await page.waitForFunction("() => /Also allow cursor to use the connected account/.test(document.getElementById('connect-agent-label')?.textContent || '')");
+  await waitForTrue(page, "/Also allow cursor to use the connected account/.test(document.getElementById('connect-agent-label')?.textContent || '')");
   assert.equal(((await page.locator("#connect-title").textContent()) ?? "").trim(), "Connect Spotify account");
 }
 
@@ -528,7 +536,7 @@ test("credential drawer: isolate environments, retry failures, and ignore stale 
       await page.click("#store-submit");
       await page.waitForSelector("#store-dialog:not([open])", { state: "attached" });
     }
-    await page.waitForFunction("() => document.querySelectorAll('tr[data-item]').length === 2");
+    await waitForTrue(page, "document.querySelectorAll('tr[data-item]').length === 2");
     const rows = await page.evaluate<{ id: string; environment: string }[]>("Array.from(document.querySelectorAll('tr[data-item]')).map(row => ({ id: row.dataset.item, environment: row.querySelector('.pill-env').textContent }))");
     const prod = rows.find((r) => r.environment === "production")?.id;
     const staging = rows.find((r) => r.environment === "staging")?.id;
@@ -565,7 +573,7 @@ test("credential drawer: isolate environments, retry failures, and ignore stale 
     await page.waitForSelector('[data-revoke-grant="grant_production"]');
     const beforeRelease = await loads(page, "/api/access");
     release?.();
-    await page.waitForFunction(`() => performance.getEntriesByType('resource').filter(e => new URL(e.name).pathname === '/api/access').length > ${beforeRelease}`);
+    await waitForTrue(page, `performance.getEntriesByType('resource').filter(e => new URL(e.name).pathname === '/api/access').length > ${beforeRelease}`);
     assert.equal(await page.locator('[data-revoke-grant="grant_staging"]').count(), 0, "late staging response cannot overwrite the production drawer");
     assert.equal(await page.locator('[data-revoke-grant="grant_production"]').count(), 1);
     await page.click("[data-testid=drawer-close]");
@@ -587,7 +595,7 @@ test("credential drawer: isolate environments, retry failures, and ignore stale 
     await page.click("[data-testid=nav-agents]");
     const beforeItemsRelease = await loads(page, "/api/items");
     releaseItems?.();
-    await page.waitForFunction(`() => performance.getEntriesByType('resource').filter(e => new URL(e.name).pathname === '/api/items').length > ${beforeItemsRelease}`);
+    await waitForTrue(page, `performance.getEntriesByType('resource').filter(e => new URL(e.name).pathname === '/api/items').length > ${beforeItemsRelease}`);
     assert.match(page.url(), /#agents$/);
     assert.equal(await page.locator("#item-drawer[open]").count(), 0, "late credential lookup cannot reopen the previous route");
     await page.unroute("**/api/items");
