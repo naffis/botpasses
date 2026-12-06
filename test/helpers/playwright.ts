@@ -59,7 +59,6 @@ export type PwPage = {
   selectOption(selector: string, value: string): Promise<unknown>;
   waitForSelector(selector: string, opts?: { state?: "visible" | "hidden" | "attached" | "detached"; timeout?: number }): Promise<unknown>;
   waitForURL(url: RegExp | string, opts?: { timeout?: number }): Promise<void>;
-  waitForFunction(fn: string, arg?: unknown, opts?: { timeout?: number }): Promise<unknown>;
   waitForTimeout(ms: number): Promise<void>;
   evaluate<T>(fn: string, arg?: unknown): Promise<T>;
   setViewportSize(size: { width: number; height: number }): Promise<void>;
@@ -137,4 +136,19 @@ export async function launchChromium(): Promise<PwBrowser> {
   const executablePath = chromiumPath(pw);
   if (!executablePath) throw new Error(playwrightUnavailableReason());
   return pw.chromium.launch({ executablePath, headless: true });
+}
+
+/**
+ * Wait until a JS expression is true in the page. Use this, not Playwright's `waitForFunction`:
+ * given a string, that one resolves at once on an arrow (`"() => x"` evaluates to a function,
+ * which is truthy), and a bare expression is `eval`'d in the page, which the console CSP refuses.
+ * `page.evaluate` of a string runs over CDP, so this polls from Node instead (BOTP-26).
+ */
+export async function waitForTrue(page: PwPage, expression: string, timeoutMs = 10_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    if ((await page.evaluate<unknown>(expression)) === true) return;
+    if (Date.now() > deadline) throw new Error(`timed out after ${timeoutMs} ms waiting for: ${expression}`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 }

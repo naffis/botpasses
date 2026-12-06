@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bootConsoleServer } from "./helpers/console-boot.ts";
-import { launchChromium, playwrightUnavailableReason } from "./helpers/playwright.ts";
+import { launchChromium, playwrightUnavailableReason, waitForTrue } from "./helpers/playwright.ts";
 
 const skip = playwrightUnavailableReason();
 
@@ -35,7 +35,7 @@ test("marketing: responsive navigation, approval example, clipboard recovery, do
       assert.equal(await page.locator("[data-demo-approve]").isVisible(), true);
       await page.evaluate("Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('permission denied'); } } })");
       await page.click('[data-copy-prompt="hosted"]');
-      await page.waitForFunction("() => document.querySelector('[data-copy-prompt=hosted]').textContent === 'Copy unavailable'");
+      await waitForTrue(page, "document.querySelector('[data-copy-prompt=hosted]').textContent === 'Copy unavailable'");
       assert.match((await page.locator('[data-copy-prompt="hosted"]').getAttribute("title")) ?? "", /full prompt/);
       await page.locator('.faq-list summary').first().click();
       assert.equal(await page.locator(".faq-list details[open]").count(), 1);
