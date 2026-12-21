@@ -177,7 +177,7 @@ function deviceErrorMessage(err: (Error & { userCode?: string }) | undefined): s
     case "AbortedError":
       return "The device sign-in was cancelled.";
     default:
-      return err.userCode ? "That code did not work. Check it and try again." : "Something went wrong. Try again.";
+      return err.userCode ? "That code did not work. Check it and try again." : "The device sign-in failed. Start again on your device.";
   }
 }
 

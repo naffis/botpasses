@@ -373,6 +373,22 @@ test("client and item names are escaped in the approval email (S3)", async () =>
   }
 });
 
+test("the approval email names the agent and the credential in plain words (BOTP-30)", async () => {
+  const ctx = await setup({ clientName: "Billing bot" });
+  try {
+    await mcp(ctx, "request_grant", { item_name: "STRIPE_KEY" });
+    assert.ok(ctx.emails.length > 0);
+    for (const mail of ctx.emails) {
+      assert.equal(mail.subject, "Approval request: STRIPE_KEY");
+      assert.match(mail.html, /The agent Billing bot asked to use STRIPE_KEY \(••••/);
+      assert.match(mail.html, /console Inbox/);
+      assert.doesNotMatch(mail.html, /Client |Grant request/);
+    }
+  } finally {
+    await ctx.close();
+  }
+});
+
 test("GET /approve renders a confirm page without approving; POST with the token approves (S3)", async () => {
   const ctx = await setup();
   try {

@@ -198,7 +198,7 @@ export function showLoadError(boxId: string, message: string, retry: () => void)
   if (!box) return;
   render(
     box,
-    html`<strong>Something went wrong</strong><span>${message}</span><p class="toolbar"><button type="button" class="btn-ghost" data-retry>Retry</button></p>`,
+    html`<strong>This didn't load</strong><span>${message}</span><p class="toolbar"><button type="button" class="btn-ghost" data-retry>Retry</button></p>`,
   );
   box.hidden = false;
   box.querySelector<HTMLButtonElement>("[data-retry]")?.addEventListener("click", () => {

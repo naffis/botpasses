@@ -126,13 +126,16 @@ export async function notify(
     const link = magicToken
       ? `${host.publicUrl}/approve?token=${encodeURIComponent(magicToken)}`
       : `${host.publicUrl.replace(/\/$/, "")}/console`;
+    const where = magicToken
+      ? "Approve it with the link below, in the console Inbox, or with the approval code the agent showed you."
+      : "Approve it in the console Inbox, or with the approval code the agent showed you.";
     const html =
-      `<p>Client ${escapeHtml(client.name)} requested ${escapeHtml(item.name)} (••••${escapeHtml(item.last4)}).</p>` +
-      `<p>Approve in inbox or use the code in the agent result.</p>` +
-      `<p><a href="${escapeHtml(link)}">Approve</a></p>`;
+      `<p>The agent ${escapeHtml(client.name)} asked to use ${escapeHtml(item.name)} (••••${escapeHtml(item.last4)}).</p>` +
+      `<p>${where}</p>` +
+      `<p><a href="${escapeHtml(link)}">${magicToken ? "Approve" : "Open the Inbox"}</a></p>`;
     for (const to of recipients) {
       try {
-        await host.sendEmail(to, `Grant request ${item.name}`, html);
+        await host.sendEmail(to, `Approval request: ${item.name}`, html);
         sent += 1;
       } catch {
         // counted below

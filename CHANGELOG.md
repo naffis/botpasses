@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Copy: the approval email now reads "Approval request: <credential>" and says which agent asked and where to approve (the link, the console Inbox, or the approval code), instead of "Grant request" and "Client … requested". The console's load-error heading says "This didn't load", and an unknown device sign-in error says "The device sign-in failed. Start again on your device." (BOTP-30).
 - Site: plainer copy on the homepage, About page, 404 page and several docs pages (Connect Claude, Connect Grok, Guided setup, Store a credential, Troubleshooting, FAQ). The About page now says how approval works and what a prompt-injected agent can still do. No product claim changed (BOTP-29).
 - Site: new `/about` page, linked from the footer. It says what Botpasses is, where the source lives, and lists our other products under "From the same team" (BOTP-28).
 - Docs: setup steps in INSTALL.md, AGENTS.md and the Install page now install the site's own dependencies (`npm --prefix site ci`) before `npm run site:build`, and run `npm ci` before `npm run hosted:dev`. Following them on a fresh clone no longer fails with `astro: command not found` (BOTP-21).
