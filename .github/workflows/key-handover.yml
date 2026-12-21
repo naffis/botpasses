@@ -1,0 +1,23 @@
+# One-off (BOTP-36): hand BACKUP_KEY over encrypted to a public key whose private half only
+# the operator holds. Prints base64 ciphertext only. Removed right after it runs.
+name: key-handover
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  handover:
+    environment: backup
+    runs-on: ubicloud-standard-2-ubuntu-2404
+    steps:
+      - name: Encrypt BACKUP_KEY to the recovery public key
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          RECOVERY_PUB_B64: "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQ0lqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FnOEFNSUlDQ2dLQ0FnRUFsRHExLzRRYnRxcGZ5enNTK3RqVQpRVGw2ZFVSWW50c0p2YlFQWEwxM3JBc25xT3E5em5LdjhmZ09JYXBtMTJ2alRzS3NSbDRjYjBLQUJaTnNnbEFwCnlNRm5nYVRFUEszRXVYVEdmNTlOeUtIeG1SREt3MS9UQzdicUtzUXprRVZlRXZYQkYvUElXNWpWcEcxcWVHZ28Kd3BXRWNVR21BWnZUVkhEODBJNzNwaXJyNTFSZ1NSLzYzQXBTYkxoLzZDc0RPNFQwaVRoclAybzBtQVpuVm1HQgp2ckdOcFVXV0tMeDVLZDNvOFpxVWxqU1dSb0dRL1hDTzlGbWVnNjlPS0IveHE4VUplbytyNjA4TDExQ1dBQTNICng4dlR3TkJPT1FOWkZVdzlVM2d3MEtDMkIyclYwdzJMK0Z4dlptbEIrNDgzMEduTnczY1ArWlJwUXdGRE8reEEKbnZSdlg3RXpWVmh3QzRRSHF3MDJpT3FHWUxOOHp6TVR5M2FrZEIxZTdlS00rVXlBQlltTldmaTBpaWpncEE4cgpkQmJYTStTS1VxcjFJQ093ZGV6R3p5ZnVBZWpQeWJBRU02YVlKbzRadHQ5TkRyQ24wUE9SQk8xS3YxMUxVUnliClo5Zy9qYXZaOWpjaWN2YWV2UXZJWmE4V0NFam9sTkhDUmVhTDV5QlB6UEo4RERsM1lSNXdmZWs0dU5jb1VCUU0KRk5Ld0YwL3g4U0pNTGluZVJUYVhOQVduVW9Yd21PR0NlYmRmQURhM2JHd0IzMHk4Z3BybHZicUY4WFl1Y1VqRgpNTW4renM5YzgvNHErWXFFeTJTbFpJbW5vQUswa2t1UXlMemJweXhoeEE2TW1EcFc5cGJ4RGpQKytKRUVsc3VKClJOR3FENGF5cFdMY2RUTWhrTVB2TG44Q0F3RUFBUT09Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo="
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$RECOVERY_PUB_B64" | base64 -d > "$RUNNER_TEMP/recovery.pub"
+          test -n "$BACKUP_KEY" || { echo "BACKUP_KEY is empty"; exit 1; }
+          printf '%s' "$BACKUP_KEY" | openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/recovery.pub" \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0 > "$RUNNER_TEMP/ct"
+          echo "CIPHERTEXT_BEGIN"; cat "$RUNNER_TEMP/ct"; echo; echo "CIPHERTEXT_END"
